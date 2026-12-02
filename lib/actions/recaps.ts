@@ -28,10 +28,8 @@ function actionError (error: unknown): string {
   return error instanceof Error ? error.message : 'The recap could not be saved.'
 }
 
-function revalidateRecaps (slug?: string) {
+function revalidateRecaps () {
   revalidatePath('/admin/recaps')
-  revalidatePath('/recaps')
-  if (slug) revalidatePath(`/recaps/${slug}`)
 }
 
 export async function saveRecapPost (_state: RecapActionState, formData: FormData): Promise<RecapActionState> {
@@ -63,7 +61,6 @@ export async function saveRecapPost (_state: RecapActionState, formData: FormDat
         publishedAt,
         updatedAt: new Date(),
       }).where(eq(recapPosts.id, id))
-      if (existing.slug !== parsed.slug) revalidatePath(`/recaps/${existing.slug}`)
     } else {
       await db.insert(recapPosts).values({
         id,
@@ -74,11 +71,11 @@ export async function saveRecapPost (_state: RecapActionState, formData: FormDat
       })
     }
 
-    revalidateRecaps(parsed.slug)
+    revalidateRecaps()
     return {
       ok: true,
       id,
-      message: parsed.status === 'published' ? 'Recap published and visible to everyone.' : 'Draft saved privately.',
+      message: parsed.status === 'published' ? 'Recap published.' : 'Draft saved privately.',
     }
   } catch (error) {
     return { ok: false, message: actionError(error) }
@@ -98,5 +95,5 @@ export async function setRecapPublication (formData: FormData) {
     updatedByUserId: user.id,
     updatedAt: new Date(),
   }).where(eq(recapPosts.id, id))
-  revalidateRecaps(post.slug)
+  revalidateRecaps()
 }

@@ -8,6 +8,14 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'i.ytimg.com', pathname: '/**' },
     ],
   },
+  async redirects () {
+    return [
+      { source: '/recaps', destination: '/', permanent: true },
+      { source: '/recaps/:path*', destination: '/', permanent: true },
+      { source: '/community-showcase', destination: '/', permanent: true },
+      { source: '/community-showcase/:path*', destination: '/', permanent: true },
+    ]
+  },
 }
 
 export default withSentryConfig(nextConfig, {

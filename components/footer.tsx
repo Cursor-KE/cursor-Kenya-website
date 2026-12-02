@@ -11,10 +11,8 @@ export function Footer ({
   const links = [
     { href: '/events', label: 'Events' },
     ...(showFrameLink ? [{ href: '/getyourcard', label: 'Get your card' }] : []),
-    { href: '/recaps', label: 'Recaps' },
     { href: '/community-posts', label: 'Posts' },
     { href: '/gallery', label: 'Gallery' },
-    { href: '/community-showcase', label: 'Showcase' },
     { href: '/about', label: 'About' },
   ]
 

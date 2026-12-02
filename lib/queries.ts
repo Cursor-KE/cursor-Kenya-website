@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { desc, eq, inArray } from 'drizzle-orm'
 import { db } from '@/db'
 import { communityShowcase, frameCardSettings, images, showcaseAiActions, showcaseAiReviews, testimonials, videos } from '@/db/schema'
 import type { ShowcaseSavedReview } from '@/lib/ai/showcase-review-schema'
@@ -56,25 +56,6 @@ export async function getAllImages () {
 
 export async function getAllVideos () {
   return db.select().from(videos).orderBy(desc(videos.sortOrder))
-}
-
-/** Approved projects for the public showcase page (featured and sort order first). */
-export async function getApprovedCommunityShowcase () {
-  return db
-    .select()
-    .from(communityShowcase)
-    .where(eq(communityShowcase.status, 'approved'))
-    .orderBy(desc(communityShowcase.featured), desc(communityShowcase.sortOrder), desc(communityShowcase.createdAt))
-}
-
-/** Homepage teaser: approved + featured only. */
-export async function getFeaturedCommunityShowcase (limit = 6) {
-  return db
-    .select()
-    .from(communityShowcase)
-    .where(and(eq(communityShowcase.status, 'approved'), eq(communityShowcase.featured, true)))
-    .orderBy(desc(communityShowcase.sortOrder), desc(communityShowcase.createdAt))
-    .limit(limit)
 }
 
 export async function getAllCommunityShowcaseForAdmin () {

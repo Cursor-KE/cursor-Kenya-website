@@ -10,7 +10,6 @@ import { HomePartners } from '@/components/home-partners'
 import Link from 'next/link'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getNextUpcomingEvent, getUpcomingLumaEvents } from '@/lib/luma/client'
-import { HomeCommunityShowcase } from '@/components/home-community-showcase'
 import { HomeTestimonials } from '@/components/home-testimonials'
 import { getFeaturedVideos, getHomeFeaturedImages } from '@/lib/queries'
 import { CALL_FOR_SPEAKERS_URL } from '@/lib/links'
@@ -203,10 +202,6 @@ export default function HomePage () {
 
       <Suspense fallback={null}>
         <FeaturedVideos />
-      </Suspense>
-
-      <Suspense fallback={null}>
-        <HomeCommunityShowcase />
       </Suspense>
 
       <Suspense fallback={null}>

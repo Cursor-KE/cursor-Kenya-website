@@ -68,12 +68,7 @@ Use **`pnpm db:probe`** to verify connectivity and pooler/SSL behavior without s
 
 **Optional tuning (Neon, SSL, connectivity):** `DATABASE_SSL_STRICT`, `DATABASE_PG_IPV4`, `DATABASE_CONNECT_TIMEOUT` / `PGCONNECT_TIMEOUT`, `DATABASE_PG_MAX`, `DATABASE_CONNECT_TIMEOUT_MS` (migrate script)—see [`drizzle.config.ts`](drizzle.config.ts), [`lib/db/postgres.ts`](lib/db/postgres.ts), and [`scripts/migrate.cjs`](scripts/migrate.cjs).
 
-Showcase email verification:
-
-1. Configure SMTP env vars and `OPENAI_API_KEY`.
-2. Submit a project through `/community-showcase`.
-3. Confirm the submitter receives an acknowledgement email immediately.
-4. Confirm the submitter receives a quality score email after the background AI review completes.
+Showcase AI reviews still run from the admin workspace at `/admin/community-showcase`. The public `/community-showcase` and `/recaps` pages have been removed; those URLs redirect to `/`.
 
 Luma webhook setup:
 
