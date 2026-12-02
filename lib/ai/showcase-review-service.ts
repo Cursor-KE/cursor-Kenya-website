@@ -82,7 +82,6 @@ function toSavedReview (
 
 function revalidateShowcaseAdminViews () {
   revalidatePath('/')
-  revalidatePath('/community-showcase')
   revalidatePath('/admin/community-showcase')
 }
 
