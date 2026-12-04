@@ -28,7 +28,7 @@ export function RecapEditor ({ initial }: { initial: RecapEditorValue }) {
   const [slugEdited, setSlugEdited] = useState(Boolean(initial.slug))
 
   return <form action={action} className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
-    <input type="hidden" name="id" value={initial.id ?? state.id ?? ''} />
+    <input type="hidden" name="id" value={initial.id ?? ''} />
     <Card className="border-border/70 bg-card/65"><CardHeader><CardTitle>Story</CardTitle><CardDescription>Write in plain text with lightweight formatting for headings, lists, quotes, bold text, and inline code.</CardDescription></CardHeader><CardContent className="space-y-5">
       <div className="space-y-2"><Label htmlFor="title">Title</Label><Input id="title" name="title" value={title} onChange={(event) => { const next = event.target.value; setTitle(next); if (!slugEdited) setSlug(normalizeRecapSlug(next)) }} placeholder="What we learned at the Nairobi meetup" required /></div>
       <div className="space-y-2"><Label htmlFor="slug">Slug</Label><Input id="slug" name="slug" value={slug} onChange={(event) => { setSlugEdited(true); setSlug(normalizeRecapSlug(event.target.value)) }} className="font-mono" required /></div>
