@@ -46,6 +46,18 @@ test('an empty calendar allowlist awards no stamps', () => {
   assert.equal(eventQualifiesForStamp(event, []), false)
 })
 
+test('a meeting URL plus a city is still treated as online when location type is missing', () => {
+  const event = {
+    calendarId: 'cal-allowed',
+    locationType: null,
+    meetingUrl: 'https://meet.google.com/example',
+    city: 'Nairobi',
+    title: 'Grok Bot for Creators · Nairobi',
+  }
+  assert.equal(isInPersonEvent(event), false)
+  assert.equal(eventQualifiesForStamp(event, ['cal-allowed']), false)
+})
+
 test('unknown location types are excluded unless they have a place and no meeting URL', () => {
   assert.equal(isInPersonEvent({ locationType: null, meetingUrl: 'https://zoom.us/j/1' }), false)
   assert.equal(isInPersonEvent({ locationType: null, geoAddressJson: { city: 'Nakuru' } }), true)

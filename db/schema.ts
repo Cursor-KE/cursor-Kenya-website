@@ -156,6 +156,7 @@ export const lumaEvents = pgTable(
     locationType: text('location_type'),
     city: text('city'),
     track: text('track'),
+    meetingUrl: text('meeting_url'),
     status: text('status').notNull().default('active').$type<'active' | 'canceled'>(),
     rawPayload: jsonb('raw_payload').notNull().$type<Record<string, unknown>>(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

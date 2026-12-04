@@ -2,6 +2,7 @@ ALTER TABLE "luma_events" ADD COLUMN IF NOT EXISTS "calendar_id" text;
 ALTER TABLE "luma_events" ADD COLUMN IF NOT EXISTS "location_type" text;
 ALTER TABLE "luma_events" ADD COLUMN IF NOT EXISTS "city" text;
 ALTER TABLE "luma_events" ADD COLUMN IF NOT EXISTS "track" text;
+ALTER TABLE "luma_events" ADD COLUMN IF NOT EXISTS "meeting_url" text;
 
 CREATE INDEX IF NOT EXISTS "luma_events_calendar_id_idx" ON "luma_events" ("calendar_id");
 

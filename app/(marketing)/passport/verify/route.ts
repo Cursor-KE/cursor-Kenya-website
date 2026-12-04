@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, gt, isNull } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { db } from '@/db'
 import { passportMagicLinks } from '@/db/schema'
@@ -28,10 +28,17 @@ export async function GET (request: Request) {
 
   if (!record || !isMagicLinkValid(record)) return fail
 
-  await db
+  const now = new Date()
+  const consumed = await db
     .update(passportMagicLinks)
-    .set({ usedAt: new Date() })
-    .where(eq(passportMagicLinks.id, record.id))
+    .set({ usedAt: now })
+    .where(and(
+      eq(passportMagicLinks.id, record.id),
+      isNull(passportMagicLinks.usedAt),
+      gt(passportMagicLinks.expiresAt, now),
+    ))
+    .returning({ id: passportMagicLinks.id })
+  if (consumed.length === 0) return fail
 
   const displayName = await latestLumaDisplayName(record.email)
   const profile = await ensurePassportProfile(record.email, displayName)

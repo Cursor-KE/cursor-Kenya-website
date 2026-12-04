@@ -34,6 +34,7 @@ export async function getStampsForEmail (email: string): Promise<PassportStamp[]
       track: lumaEvents.track,
       calendarId: lumaEvents.calendarId,
       locationType: lumaEvents.locationType,
+      meetingUrl: lumaEvents.meetingUrl,
       checkedInAt: sql<Date>`min(${lumaTickets.checkedInAt})`.as('checked_in_at'),
     })
     .from(lumaTickets)
@@ -52,6 +53,7 @@ export async function getStampsForEmail (email: string): Promise<PassportStamp[]
       lumaEvents.track,
       lumaEvents.calendarId,
       lumaEvents.locationType,
+      lumaEvents.meetingUrl,
     )
     .orderBy(desc(lumaEvents.startAt))
 
@@ -59,6 +61,7 @@ export async function getStampsForEmail (email: string): Promise<PassportStamp[]
     .filter((row) => eventQualifiesForStamp({
       calendarId: row.calendarId,
       locationType: row.locationType,
+      meetingUrl: row.meetingUrl,
       title: row.title,
       city: row.city,
     }))
