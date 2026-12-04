@@ -10,6 +10,7 @@ export function Footer ({
 }) {
   const links = [
     { href: '/events', label: 'Events' },
+    { href: '/passport', label: 'Passport' },
     ...(showFrameLink ? [{ href: '/getyourcard', label: 'Get your card' }] : []),
     { href: '/community-posts', label: 'Posts' },
     { href: '/gallery', label: 'Gallery' },
