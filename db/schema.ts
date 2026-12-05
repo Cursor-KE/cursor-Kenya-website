@@ -152,6 +152,11 @@ export const lumaEvents = pgTable(
     endAt: timestamp('end_at', { withTimezone: true }),
     url: text('url').notNull(),
     coverUrl: text('cover_url'),
+    calendarId: text('calendar_id'),
+    locationType: text('location_type'),
+    city: text('city'),
+    track: text('track'),
+    meetingUrl: text('meeting_url'),
     status: text('status').notNull().default('active').$type<'active' | 'canceled'>(),
     rawPayload: jsonb('raw_payload').notNull().$type<Record<string, unknown>>(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -163,6 +168,7 @@ export const lumaEvents = pgTable(
   (t) => [
     index('luma_events_start_at_idx').on(t.startAt),
     index('luma_events_status_idx').on(t.status),
+    index('luma_events_calendar_id_idx').on(t.calendarId),
   ]
 )
 
@@ -614,3 +620,59 @@ export const creditVerifications = pgTable('credit_verifications', {
   index('credit_verification_email_created_idx').on(t.campaignId, t.normalizedEmail, t.createdAt),
   index('credit_verification_ip_created_idx').on(t.ipHash, t.createdAt),
 ])
+
+
+export const passportProfiles = pgTable(
+  'passport_profiles',
+  {
+    id: text('id').primaryKey(),
+    email: text('email').notNull(),
+    handle: text('handle').notNull(),
+    displayName: text('display_name'),
+    isPublic: boolean('is_public').default(false).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (t) => [
+    uniqueIndex('passport_profiles_email_idx').on(t.email),
+    uniqueIndex('passport_profiles_handle_idx').on(t.handle),
+  ]
+)
+
+export const passportMagicLinks = pgTable(
+  'passport_magic_links',
+  {
+    id: text('id').primaryKey(),
+    email: text('email').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('passport_magic_links_token_hash_idx').on(t.tokenHash),
+    index('passport_magic_links_email_idx').on(t.email),
+    index('passport_magic_links_expires_at_idx').on(t.expiresAt),
+  ]
+)
+
+export const passportSessions = pgTable(
+  'passport_sessions',
+  {
+    id: text('id').primaryKey(),
+    profileId: text('profile_id')
+      .notNull()
+      .references(() => passportProfiles.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('passport_sessions_token_hash_idx').on(t.tokenHash),
+    index('passport_sessions_profile_id_idx').on(t.profileId),
+    index('passport_sessions_expires_at_idx').on(t.expiresAt),
+  ]
+)

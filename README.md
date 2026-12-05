@@ -15,7 +15,7 @@ Next.js site for SpaceXAI Kenya, a volunteer-led community for AI-assisted devel
 
 ## Features
 
-- **Marketing** (`app/(marketing)/`): landing page, about, events (Luma-backed when configured), Cloudinary-backed gallery, and published forms at `/forms/[slug]`.
+- **Marketing** (`app/(marketing)/`): landing page, about, events (Luma-backed when configured), Cloudinary-backed gallery, published forms at `/forms/[slug]`, and the event passport at `/passport`.
 - **Admin** (`app/admin/`): sign-in, dashboard, form builder (draft/publish), gallery tooling, and form response review.
 - **Data model** ([`db/schema.ts`](db/schema.ts)): Better Auth tables, `images` / `videos`, `forms` / `form_responses` (JSON field definitions and answers).
 
@@ -77,6 +77,16 @@ Luma webhook setup:
 3. Save the returned Luma `secret` as `LUMA_WEBHOOK_SECRET`.
 4. Run `pnpm db:migrate` so webhook deliveries and event snapshots can be stored.
 5. Check `/admin/events` for synced events, recent webhook deliveries, guests, tickets, and failures.
+
+## Event passport
+
+`/passport` is an attendee’s private stamp book, reached by a magic link sent to their Luma email. `/passport/@handle` is the opt-in public view (off by default) and never shows a name or email. Share cards are generated at `/api/passport/card/{x,linkedin,ig-story}`.
+
+Stamps come only from ticket-level Luma check-ins (`event_tickets[].checked_in_at` via `GET /v1/events/guests/list`) on in-person events (`location_type` of `offline`) in the allowlisted Luma calendar in [`lib/passport/config.ts`](lib/passport/config.ts). Online types such as `meet` and `zoom` are excluded. An empty allowlist awards no stamps.
+
+Sync uses the existing Luma webhook at `/webhook` (`guest.updated` fires on check-in) plus an on-demand backfill from [`lib/passport/sync.ts`](lib/passport/sync.ts). `POST /api/passport/sync` is protected by `LUMA_WEBHOOK_ROUTE_TOKEN` and can be used as a cron later. Run `pnpm db:migrate` so the `0011_event_passport` tables exist before using the pages.
+
+Magic links are stored as SHA-256 hashes, expire after 30 minutes, and do not need a new signing secret. They are sent with the existing SMTP variables.
 
 ## Database migrations
 

@@ -1,11 +1,12 @@
 import 'server-only'
 
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { db } from '@/db'
 import { lumaEvents, lumaGuests, lumaTickets, lumaWebhookDeliveries } from '@/db/schema'
+import { deriveCity, deriveTrack } from '@/lib/passport/eligibility'
 
 const lumaWebhookEventTypeSchema = z.enum([
   'calendar.event.added',
@@ -148,6 +149,23 @@ function mapEventData (data: unknown, status: 'active' | 'canceled') {
 
   if (!id || !title || !startAt || !url) return null
 
+  const geo = isRecord(data.geo_address_json) ? data.geo_address_json : null
+  const eventLike = {
+    calendarId: asString(data.calendar_id),
+    locationType: asString(data.location_type),
+    meetingUrl: asString(data.meeting_url),
+    title,
+    tags: Array.isArray(data.tags) ? data.tags : [],
+    geoAddressJson: geo
+      ? {
+          city: asString(geo.city),
+          region: asString(geo.region),
+          full_address: asString(geo.full_address),
+          address: asString(geo.address),
+        }
+      : null,
+  }
+
   return {
     id,
     title,
@@ -155,6 +173,11 @@ function mapEventData (data: unknown, status: 'active' | 'canceled') {
     endAt: asDate(data.end_at),
     url,
     coverUrl: asString(data.cover_url),
+    calendarId: eventLike.calendarId,
+    locationType: eventLike.locationType,
+    city: deriveCity(eventLike),
+    track: deriveTrack(eventLike),
+    meetingUrl: eventLike.meetingUrl,
     status,
     rawPayload: data,
     updatedAt: new Date(),
@@ -176,6 +199,11 @@ async function upsertLumaEvent (data: unknown, status: 'active' | 'canceled') {
         endAt: event.endAt,
         url: event.url,
         coverUrl: event.coverUrl,
+        calendarId: event.calendarId ?? sql`luma_events.calendar_id`,
+        locationType: event.locationType ?? sql`luma_events.location_type`,
+        city: event.city ?? sql`luma_events.city`,
+        track: event.track ?? sql`luma_events.track`,
+        meetingUrl: event.meetingUrl ?? sql`luma_events.meeting_url`,
         status: event.status,
         rawPayload: event.rawPayload,
         updatedAt: event.updatedAt,

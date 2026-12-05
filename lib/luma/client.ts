@@ -190,3 +190,109 @@ export async function getUpcomingLumaEvents (limit?: number): Promise<CommunityE
 
   return upcoming
 }
+
+
+type LumaPage<T> = {
+  entries?: T[]
+  has_more?: boolean
+  next_cursor?: string | null
+}
+
+export type LumaCalendarEventEntry = {
+  id?: string
+  name?: string
+  start_at?: string
+  end_at?: string | null
+  url?: string
+  cover_url?: string | null
+  timezone?: string
+  visibility?: string
+  location_type?: string | null
+  meeting_url?: string | null
+  calendar_id?: string | null
+  access?: string
+  platform?: string
+  tags?: Array<string | { name?: string | null }> | null
+  geo_address_json?: {
+    city?: string | null
+    region?: string | null
+    country?: string | null
+    full_address?: string | null
+    address?: string | null
+  } | null
+}
+
+export type LumaGuestListEntry = {
+  id?: string
+  event_id?: string
+  user_id?: string
+  user_email?: string
+  email?: string
+  user_name?: string
+  user_first_name?: string
+  user_last_name?: string
+  approval_status?: string
+  registered_at?: string | null
+  event_tickets?: Array<{
+    id?: string
+    event_ticket_type_id?: string
+    name?: string
+    amount?: number
+    currency?: string
+    checked_in_at?: string | null
+  }>
+}
+
+async function lumaGetJson<T> (path: string, params: URLSearchParams): Promise<T> {
+  const headers = getHeaders()
+  if (!headers) {
+    throw new Error('LUMA_API_KEY is not set')
+  }
+  const res = await fetch(`${LUMA_BASE}${path}?${params}`, {
+    headers,
+    cache: 'no-store',
+  })
+  if (!res.ok) {
+    throw new Error(`Luma ${path} failed (${res.status})`)
+  }
+  return await res.json() as T
+}
+
+async function lumaPaginate<T> (
+  path: string,
+  baseParams: URLSearchParams,
+  maxPages = 50,
+): Promise<T[]> {
+  const out: T[] = []
+  let cursor: string | undefined
+  for (let page = 0; page < maxPages; page += 1) {
+    const params = new URLSearchParams(baseParams)
+    if (cursor) params.set('pagination_cursor', cursor)
+    const data = await lumaGetJson<LumaPage<T>>(path, params)
+    out.push(...(data.entries ?? []))
+    if (!data.has_more) return out
+    if (!data.next_cursor) {
+      throw new Error(`Luma ${path} returned has_more without a next_cursor`)
+    }
+    cursor = data.next_cursor
+  }
+  throw new Error(`Luma ${path} exceeded the ${maxPages}-page safety limit`)
+}
+
+export async function listLumaCalendarEvents (input: {
+  calendarId: string
+  period?: 'future' | 'past'
+}): Promise<LumaCalendarEventEntry[]> {
+  const params = new URLSearchParams()
+  params.set('calendar_id', input.calendarId)
+  if (input.period) params.set('period', input.period)
+  params.set('pagination_limit', '50')
+  return lumaPaginate<LumaCalendarEventEntry>('/v1/calendars/events/list', params)
+}
+
+export async function listLumaEventGuests (eventId: string): Promise<LumaGuestListEntry[]> {
+  const params = new URLSearchParams()
+  params.set('event_id', eventId)
+  params.set('pagination_limit', '50')
+  return lumaPaginate<LumaGuestListEntry>('/v1/events/guests/list', params)
+}

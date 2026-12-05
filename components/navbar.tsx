@@ -18,6 +18,7 @@ import {
 
 const baseLinks = [
   { href: '/events', label: 'Events' },
+  { href: '/passport', label: 'Passport' },
   { href: '/community-posts', label: 'Posts' },
   { href: '/gallery', label: 'Gallery' },
   { href: '/about', label: 'About' },
