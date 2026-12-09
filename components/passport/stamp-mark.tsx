@@ -32,11 +32,11 @@ export function StampMark ({
       <circle cx="100" cy="100" r="86" fill="none" stroke={color} strokeWidth="2.2" strokeDasharray="7 6" opacity="0.85" />
       <circle cx="100" cy="100" r="76" fill="none" stroke={color} strokeWidth="1.4" opacity="0.55" />
       <circle cx="100" cy="100" r="58" fill="none" stroke={color} strokeWidth="1.6" />
-      <text fill={color} stroke="none" fontFamily="var(--font-passport-mono), ui-monospace, monospace" fontWeight="600" fontSize={fontSize} letterSpacing="2.2">
+      <text fill={color} stroke="none" fontFamily="var(--font-geist-mono), ui-monospace, monospace" fontWeight="600" fontSize={fontSize} letterSpacing="2.2">
         <textPath href={`#${pathId}`} textLength={Math.round(2 * Math.PI * radius * 0.98)}>{padded}</textPath>
       </text>
-      <text x="100" y="78" fill={color} textAnchor="middle" fontFamily="var(--font-passport-mono), ui-monospace, monospace" fontWeight="600" fontSize="9" letterSpacing="1.6">STAMP</text>
-      <text x="100" y="118" fill={color} textAnchor="middle" fontFamily="var(--font-passport-display), ui-sans-serif, sans-serif" fontWeight="700" fontSize={numberSize}>
+      <text x="100" y="78" fill={color} textAnchor="middle" fontFamily="var(--font-geist-mono), ui-monospace, monospace" fontWeight="600" fontSize="9" letterSpacing="1.6">STAMP</text>
+      <text x="100" y="118" fill={color} textAnchor="middle" fontFamily="var(--font-inter), ui-sans-serif, sans-serif" fontWeight="700" fontSize={numberSize}>
         {String(index).padStart(2, '0')}
       </text>
     </svg>

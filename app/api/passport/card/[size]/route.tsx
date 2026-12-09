@@ -74,19 +74,19 @@ export async function GET (
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          background: '#0a0a0c',
-          color: '#f4f4f1',
+          background: '#0f0e0a',
+          color: '#edecec',
           padding: pad,
           fontFamily: 'sans-serif',
         }}
       >
         <div style={{ display: 'flex', justifyContent: isStory ? 'center' : 'space-between', alignItems: 'center', flexDirection: isStory ? 'column' : 'row', gap: 18 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <div style={{ width: 18, height: 18, borderRadius: 999, background: '#d9ff45' }} />
+            <div style={{ width: 18, height: 18, borderRadius: 999, background: '#f54e00' }} />
             <div style={{ fontSize: isStory ? 44 : 32, fontWeight: 700 }}>{PASSPORT_WORDMARK}</div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, border: '1px solid #34343a', borderRadius: 999, padding: '8px 18px', color: '#c9c9c4', fontSize: isStory ? 24 : 18 }}>
-            <div style={{ width: 8, height: 8, borderRadius: 999, background: '#d9ff45' }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, border: '1px solid #2a2722', borderRadius: 999, padding: '8px 18px', color: '#e8e6e3', background: '#26241e', fontSize: isStory ? 24 : 18 }}>
+            <div style={{ width: 8, height: 8, borderRadius: 999, background: '#f54e00' }} />
             {PASSPORT_COMMUNITY_PILL}
           </div>
         </div>
@@ -109,18 +109,18 @@ export async function GET (
             <div style={{ fontSize: isStory ? 96 : 72, fontWeight: 700, lineHeight: 1 }}>{number}</div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: isStory ? 'center' : 'flex-start', textAlign: isStory ? 'center' : 'left', maxWidth: isStory ? 800 : 980 }}>
-            <div style={{ color: '#8d8d93', fontSize: isStory ? 28 : 22, marginBottom: 12 }}>Passport stamp</div>
+            <div style={{ color: '#a9a6a1', fontSize: isStory ? 28 : 22, marginBottom: 12 }}>Passport stamp</div>
             <div style={{ color, fontSize: isStory ? 36 : 28, marginBottom: 10 }}>{`Stamp ${index + 1}/${PASSPORT_CAPACITY}`}</div>
             <div style={{ fontSize: titleSize, fontWeight: 700, lineHeight: 1.05, letterSpacing: -1.5 }}>
               {headline}
               {city ? <span style={{ color }}>{` · ${city}`}</span> : null}
             </div>
-            <div style={{ marginTop: 18, color: '#c9c9c4', fontSize: isStory ? 28 : 22 }}>{subtitle}</div>
-            <div style={{ marginTop: 16, color: '#d9ff45', fontSize: isStory ? 28 : 22 }}>{`@${profile.handle}`}</div>
+            <div style={{ marginTop: 18, color: '#e8e6e3', fontSize: isStory ? 28 : 22 }}>{subtitle}</div>
+            <div style={{ marginTop: 16, color: '#f54e00', fontSize: isStory ? 28 : 22 }}>{`@${profile.handle}`}</div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: isStory ? 'center' : 'space-between', alignItems: 'center', color: '#77777e', fontSize: isStory ? 26 : 20, flexDirection: isStory ? 'column' : 'row', gap: 10 }}>
+        <div style={{ display: 'flex', justifyContent: isStory ? 'center' : 'space-between', alignItems: 'center', color: '#a9a6a1', fontSize: isStory ? 26 : 20, flexDirection: isStory ? 'column' : 'row', gap: 10 }}>
           <div>cursorkenya.com/passport</div>
           <div>{PASSPORT_FOOTER_LINE}</div>
         </div>
