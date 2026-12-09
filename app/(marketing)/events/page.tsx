@@ -7,6 +7,7 @@ export const revalidate = 60
 
 export default async function EventsPage () {
   const events = await getLumaEventsSafe()
+  const serverNow = new Date()
 
   return (
     <div className="px-4 py-16 sm:px-6">
@@ -18,8 +19,8 @@ export default async function EventsPage () {
           </p>
         </FadeIn>
         <div className="mt-12">
-          <PublicEventsWebMCP events={events} scope="events-page" loadedAt={new Date().toISOString()} />
-          <EventsClient events={events} />
+          <PublicEventsWebMCP events={events} scope="events-page" loadedAt={serverNow.toISOString()} />
+          <EventsClient events={events} serverNow={serverNow.getTime()} />
         </div>
       </div>
     </div>

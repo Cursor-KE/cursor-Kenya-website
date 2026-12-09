@@ -1,32 +1,15 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { EventCard } from '@/components/event-card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { CommunityEvent } from '@/lib/luma/types'
+import { splitEventsByTime } from '@/lib/luma/split-events'
 
-export function EventsClient ({ events }: { events: CommunityEvent[] }) {
+export function EventsClient ({ events, serverNow }: { events: CommunityEvent[], serverNow: number }) {
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming')
-  const [now, setNow] = useState<number | null>(null)
 
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => setNow(Date.now()))
-    return () => window.cancelAnimationFrame(frame)
-  }, [])
-
-  const { upcoming, past } = useMemo(() => {
-    const u: CommunityEvent[] = []
-    const p: CommunityEvent[] = []
-    const referenceNow = now ?? 0
-    for (const e of events) {
-      const t = new Date(e.startAt).getTime()
-      if (t > referenceNow) u.push(e)
-      else p.push(e)
-    }
-    u.sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime())
-    p.sort((a, b) => new Date(b.startAt).getTime() - new Date(a.startAt).getTime())
-    return { upcoming: u, past: p }
-  }, [events, now])
+  const { upcoming, past } = useMemo(() => splitEventsByTime(events, serverNow), [events, serverNow])
 
   const list = tab === 'upcoming' ? upcoming : past
 
