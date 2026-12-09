@@ -84,7 +84,7 @@ Luma webhook setup:
 
 Stamps come only from ticket-level Luma check-ins (`event_tickets[].checked_in_at` via `GET /v1/events/guests/list`) on in-person events (`location_type` of `offline`) in the allowlisted Luma calendar in [`lib/passport/config.ts`](lib/passport/config.ts). Online types such as `meet` and `zoom` are excluded. An empty allowlist awards no stamps.
 
-Sync uses the existing Luma webhook at `/webhook` (`guest.updated` fires on check-in) plus an on-demand backfill from [`lib/passport/sync.ts`](lib/passport/sync.ts). `POST /api/passport/sync` is protected by `LUMA_WEBHOOK_ROUTE_TOKEN` and can be used as a cron later. Run `pnpm db:migrate` so the `0011_event_passport` tables exist before using the pages.
+Sync uses the existing Luma webhook at `/webhook` (`guest.updated` fires on check-in), a light on-demand sync of recent and upcoming events (`lib/passport/sync.ts`), and a history backfill. Run `pnpm passport:backfill` (add `--dry-run` to only count) to load check-ins from every past in-person event on the allowlisted calendar; it needs `LUMA_API_KEY` and `DATABASE_URL`, skips online events, stores only guests with a recorded check-in, and is safe to re-run. `POST /api/passport/sync` is optional and is protected by `LUMA_WEBHOOK_ROUTE_TOKEN` (it returns 401 while that variable is unset; the passport itself does not need it). Run `pnpm db:migrate` so the `0011_event_passport` tables exist before using the pages.
 
 Magic links are stored as SHA-256 hashes, expire after 30 minutes, and do not need a new signing secret. They are sent with the existing SMTP variables.
 
