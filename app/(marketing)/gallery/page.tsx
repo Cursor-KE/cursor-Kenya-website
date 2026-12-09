@@ -1,14 +1,14 @@
 import { GalleryView } from '@/app/(marketing)/gallery/gallery-view'
 import { FadeIn } from '@/components/motion-fade'
-import { getAllImages, getAllVideos } from '@/lib/queries'
+import { getAllVideos, getGalleryPhotos } from '@/lib/queries'
 
 export const revalidate = 60
 
 export default async function GalleryPage () {
-  let photos: Awaited<ReturnType<typeof getAllImages>> = []
+  let photos: Awaited<ReturnType<typeof getGalleryPhotos>> = []
   let vids: Awaited<ReturnType<typeof getAllVideos>> = []
   try {
-    photos = await getAllImages()
+    photos = await getGalleryPhotos()
     vids = await getAllVideos()
   } catch {
     // database not configured

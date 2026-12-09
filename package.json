@@ -19,7 +19,8 @@
     "db:migrate:kit": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "luma:webhook:create": "node scripts/luma-create-webhook.cjs"
+    "luma:webhook:create": "node scripts/luma-create-webhook.cjs",
+    "gallery:reseed": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import ./scripts/register-script-env.mjs --experimental-strip-types scripts/gallery-reseed.mts"
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",
