@@ -7,6 +7,7 @@ import { useLinkStatus } from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   ArrowUpRight,
+  BarChart3,
   CalendarDays,
   Coins,
   ImageIcon,
@@ -94,6 +95,7 @@ export function AdminChrome ({
   const isSuperUser = sessionRole === 'super_user'
   const items = [
     { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
     { href: '/admin/events', label: 'Events', icon: CalendarDays },
     { href: '/admin/recaps', label: 'Recaps', icon: Newspaper },
     { href: '/admin/credits', label: 'Credits', icon: Coins },

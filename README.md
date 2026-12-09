@@ -88,6 +88,14 @@ Sync uses the existing Luma webhook at `/webhook` (`guest.updated` fires on chec
 
 Magic links are stored as SHA-256 hashes, expire after 30 minutes, and do not need a new signing secret. They are sent with the existing SMTP variables.
 
+## Analytics
+
+`/admin/analytics` shows first-party visits and clicks for the public site (24h, 7d, 30d, 90d). It needs no new environment variables; run `pnpm db:migrate` so the `0012_analytics_events` table exists.
+
+- **Collection:** [`components/analytics-tracker.tsx`](components/analytics-tracker.tsx) sits in the marketing layout, sends a pageview on each route change and clicks on links, buttons and `data-track="label"` elements with `navigator.sendBeacon` to `POST /api/analytics/collect` (always `204`).
+- **Privacy:** no cookies and no raw IPs. The visitor id is an HMAC of IP + user agent + UTC date keyed with `BETTER_AUTH_SECRET`, so it rotates daily (a returning person counts again the next day). The session id lives in `sessionStorage`. Query strings and hashes are dropped from paths and link targets. Do Not Track / Global Privacy Control, bots, `/admin` and `/api` are skipped.
+- **Limits:** ad blockers can block the beacon, server-side only fetches (crawlers that do not run JavaScript) are not counted, and the in-memory rate limit is per server instance.
+
 ## Database migrations
 
 - **`pnpm db:migrate`** applies SQL from `drizzle/` using [`pg`](https://www.npmjs.com/package/pg). **`drizzle.config.ts`** loads `.env` then `.env.local` and uses **`DIRECT_URL`** (or **`DATABASE_MIGRATE_URL`**) when set; otherwise **`DATABASE_URL`**. **Transaction pooler** URLs (often port `:6543`) are rejected for migrations—use a direct or session connection for CLI. Remote hosts use explicit **`ssl`** options for `node-pg`; set **`DATABASE_SSL_STRICT=1`** for strict TLS verification.
