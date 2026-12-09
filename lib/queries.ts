@@ -133,8 +133,23 @@ export async function getAllTestimonialsForAdmin () {
     .orderBy(desc(testimonials.featured), desc(testimonials.sortOrder), desc(testimonials.createdAt))
 }
 
-/** Curated gallery rows first; otherwise images listed from the Cloudinary folder (`CLOUDINARY_UPLOAD_PREFIX` or `cursor-kenya`). */
-export async function getHomeFeaturedImages (limit = 9): Promise<HomeGalleryPhoto[]> {
+/**
+ * Upper bound for one Cloudinary Admin API listing call (the API caps `max_results` at 500).
+ * The gallery folder currently holds far fewer assets than this.
+ */
+const CLOUDINARY_GALLERY_LIST_LIMIT = 500
+
+/**
+ * Public gallery photos: curated `images` rows first; otherwise images listed from the
+ * Cloudinary gallery folder (`CLOUDINARY_GALLERY_PREFIX`, default `cursor-kenya/gallery`).
+ *
+ * Shared by the homepage mosaic and `/gallery`, so both pages agree on what is shown.
+ * The Neon database was created fresh on 9 Dec 2026, so `images` is empty until an admin
+ * uploads again; the Cloudinary fallback keeps the public gallery from going blank.
+ */
+export async function getGalleryPhotos (
+  limit = CLOUDINARY_GALLERY_LIST_LIMIT
+): Promise<HomeGalleryPhoto[]> {
   try {
     const rows = await db
       .select()
@@ -154,4 +169,9 @@ export async function getHomeFeaturedImages (limit = 9): Promise<HomeGalleryPhot
     // DB unavailable
   }
   return listCursorKenyaImages(limit)
+}
+
+/** Homepage mosaic: the first `limit` public gallery photos. */
+export async function getHomeFeaturedImages (limit = 9): Promise<HomeGalleryPhoto[]> {
+  return getGalleryPhotos(limit)
 }
