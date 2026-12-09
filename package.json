@@ -14,7 +14,7 @@
     "test": "node --import ./tests/register-aliases.mjs --test --experimental-strip-types tests/**/*.test.mts",
     "db:generate": "drizzle-kit generate",
     "db:probe": "node scripts/db-probe.cjs",
-    "passport:backfill": "node --env-file-if-exists=.env.local --import ./scripts/register-script-env.mjs --experimental-strip-types scripts/passport-backfill.mts",
+    "passport:backfill": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import ./scripts/register-script-env.mjs --experimental-strip-types scripts/passport-backfill.mts",
     "db:migrate": "node scripts/migrate.cjs",
     "db:migrate:kit": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
