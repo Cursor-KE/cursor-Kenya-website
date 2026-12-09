@@ -676,3 +676,28 @@ export const passportSessions = pgTable(
     index('passport_sessions_expires_at_idx').on(t.expiresAt),
   ]
 )
+
+/**
+ * First-party, cookieless analytics. No raw IPs are stored: `visitorHash` is a
+ * daily-rotating HMAC of IP + user agent (see `lib/analytics/core.ts`).
+ */
+export const analyticsEvents = pgTable(
+  'analytics_events',
+  {
+    id: text('id').primaryKey(),
+    type: text('type').notNull(),
+    path: text('path').notNull(),
+    label: text('label'),
+    target: text('target'),
+    referrerHost: text('referrer_host'),
+    visitorHash: text('visitor_hash').notNull(),
+    sessionId: text('session_id').notNull(),
+    deviceType: text('device_type').notNull().default('desktop'),
+    country: text('country'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('analytics_events_created_at_idx').on(t.createdAt),
+    index('analytics_events_type_created_at_idx').on(t.type, t.createdAt),
+  ]
+)
