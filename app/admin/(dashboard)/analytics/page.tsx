@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Globe2, MousePointerClick, Eye, Users, Activity } from 'lucide-react'
 import { AdminPageShell } from '@/components/admin-page-shell'
 import { AdminContentSkeleton } from '@/components/admin-page-skeleton'
-import { AnalyticsChart } from '@/components/analytics-chart'
+import { DevicesDonut, RankedBars, VisitsClicksChart } from '@/components/analytics-charts'
 import { Badge } from '@/components/ui/badge'
 import {
   Card,
@@ -151,7 +151,7 @@ async function AnalyticsContent ({ range }: { range: AnalyticsRange }) {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <AnalyticsChart series={data.series} hourly={cfg.bucket === 'hour'} />
+          <VisitsClicksChart series={data.series} hourly={cfg.bucket === 'hour'} />
         </CardContent>
       </Card>
 
@@ -162,6 +162,12 @@ async function AnalyticsContent ({ range }: { range: AnalyticsRange }) {
           empty="No pageviews in this range."
           isEmpty={data.topPages.length === 0}
         >
+          <div className="mb-4">
+            <RankedBars
+              metric="Views"
+              rows={data.topPages.slice(0, 6).map((p) => ({ name: p.path, value: p.views }))}
+            />
+          </div>
           <Table>
             <TableHeader>
               <TableRow>
@@ -188,6 +194,13 @@ async function AnalyticsContent ({ range }: { range: AnalyticsRange }) {
           empty="No clicks in this range."
           isEmpty={data.topClicks.length === 0}
         >
+          <div className="mb-4">
+            <RankedBars
+              metric="Clicks"
+              color="var(--chart-2)"
+              rows={mergeClickLabels(data.topClicks).slice(0, 6)}
+            />
+          </div>
           <Table>
             <TableHeader>
               <TableRow>
@@ -244,7 +257,7 @@ async function AnalyticsContent ({ range }: { range: AnalyticsRange }) {
             empty="No data yet."
             isEmpty={data.devices.length === 0}
           >
-            <Split rows={data.devices} total={data.visits} />
+            <DevicesDonut rows={data.devices} />
           </DataCard>
           <DataCard
             title="Countries"
@@ -258,6 +271,19 @@ async function AnalyticsContent ({ range }: { range: AnalyticsRange }) {
       </section>
     </>
   )
+}
+
+/** Same label clicked on several pages becomes one bar. */
+function mergeClickLabels (
+  rows: Array<{ label: string; target: string | null; clicks: number }>
+) {
+  const byLabel = new Map<string, { name: string; full: string; value: number }>()
+  for (const r of rows) {
+    const existing = byLabel.get(r.label)
+    if (existing) existing.value += r.clicks
+    else byLabel.set(r.label, { name: r.label, full: r.target ? `${r.label} → ${r.target}` : r.label, value: r.clicks })
+  }
+  return [...byLabel.values()].sort((a, b) => b.value - a.value)
 }
 
 function Split ({
