@@ -9,6 +9,12 @@ import {
   maskEmail,
   publicPassportView,
 } from '../lib/passport/eligibility.ts'
+import {
+  hasRecordedCheckIn,
+  sanitizeGuestPayload,
+  selectBackfillEvents,
+  selectCheckedInGuests,
+} from '../lib/passport/backfill-plan.ts'
 import { MAGIC_LINK_TTL_MS } from '../lib/passport/config.ts'
 import { hashOpaqueToken, isMagicLinkValid, magicLinkExpiry } from '../lib/passport/tokens.ts'
 
@@ -111,4 +117,68 @@ test('magic-link tokens are rejected after expiry or once used', () => {
 
 test('masked emails never reveal the local part past the first character', () => {
   assert.equal(maskEmail('Wanjiru@gmail.com'), 'w•••@gmail.com')
+})
+
+const BACKFILL_NOW = new Date('2026-12-09T09:00:00Z')
+const CAL = 'cal-allowed'
+const baseEvent = {
+  name: 'Cursor Meetup · Nairobi',
+  url: 'https://luma.com/x',
+  platform: 'luma',
+  access: 'manage',
+  calendar_id: CAL,
+  location_type: 'offline',
+  geo_address_json: { city: 'Nairobi' },
+}
+
+test('backfill keeps past in-person events and drops online, future, foreign and duplicate ones', () => {
+  const entries = [
+    { ...baseEvent, id: 'evt-past-1', start_at: '2026-11-19T10:00:00Z' },
+    { ...baseEvent, id: 'evt-past-1', start_at: '2026-11-19T10:00:00Z' },
+    { ...baseEvent, id: 'evt-meet', start_at: '2026-10-01T10:00:00Z', location_type: 'meet' },
+    { ...baseEvent, id: 'evt-zoom', start_at: '2026-10-02T10:00:00Z', location_type: 'zoom' },
+    { ...baseEvent, id: 'evt-url', start_at: '2026-10-03T10:00:00Z', location_type: null, meeting_url: 'https://zoom.us/j/1' },
+    { ...baseEvent, id: 'evt-future', start_at: '2026-12-10T10:00:00Z' },
+    { ...baseEvent, id: 'evt-other-cal', start_at: '2026-09-01T10:00:00Z', calendar_id: 'cal-other' },
+    { ...baseEvent, id: 'evt-external', start_at: '2026-09-02T10:00:00Z', platform: 'external' },
+    { ...baseEvent, id: 'evt-view', start_at: '2026-09-03T10:00:00Z', access: 'view' },
+    { ...baseEvent, id: 'evt-incomplete', start_at: undefined },
+  ]
+  const selected = selectBackfillEvents(entries, { calendarId: CAL, now: BACKFILL_NOW, allowlist: [CAL] })
+  assert.deepEqual(selected.map((event) => event.id), ['evt-past-1'])
+})
+
+test('backfill selects nothing when the calendar is not allowlisted', () => {
+  const entries = [{ ...baseEvent, id: 'evt-past-1', start_at: '2026-11-19T10:00:00Z' }]
+  assert.equal(selectBackfillEvents(entries, { calendarId: CAL, now: BACKFILL_NOW, allowlist: [] }).length, 0)
+})
+
+test('only guests with a recorded ticket check-in get a stamp, once per guest', () => {
+  const guests = [
+    { id: 'g1', event_tickets: [{ id: 't1', checked_in_at: '2026-11-19T11:00:00Z' }] },
+    { id: 'g1', event_tickets: [{ id: 't1', checked_in_at: '2026-11-19T11:00:00Z' }] },
+    { id: 'g2', event_tickets: [{ id: 't2', checked_in_at: null }] },
+    { id: 'g3', event_tickets: [] },
+    { id: 'g4' },
+    { id: 'g5', event_tickets: [{ id: 't5', checked_in_at: 'not-a-date' }] },
+    { id: 'g6', event_tickets: [{ id: 't6a' }, { id: 't6b', checked_in_at: '2026-11-19T12:00:00Z' }] },
+  ]
+  assert.deepEqual(selectCheckedInGuests(guests).map((guest) => guest.id), ['g1', 'g6'])
+  assert.equal(hasRecordedCheckIn(guests[2]), false)
+})
+
+test('stored guest payload drops contact and form answers', () => {
+  const stored = sanitizeGuestPayload({
+    id: 'g1',
+    user_email: 'a@example.com',
+    phone_number: '+254700000000',
+    registration_answers: [{ answer: 'x' }],
+    check_in_qr_code: 'qr',
+    event_tickets: [],
+  }) as Record<string, unknown>
+  assert.equal(stored.id, 'g1')
+  assert.equal(stored.user_email, 'a@example.com')
+  for (const field of ['phone_number', 'registration_answers', 'check_in_qr_code']) {
+    assert.equal(field in stored, false, field)
+  }
 })

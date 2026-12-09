@@ -1,11 +1,9 @@
 import 'server-only'
 
-import { sql } from 'drizzle-orm'
-import { db } from '@/db'
-import { lumaEvents, lumaGuests, lumaTickets } from '@/db/schema'
-import { listLumaCalendarEvents, listLumaEventGuests } from '@/lib/luma/client'
+import { getLumaApiKeyCalendarId, listLumaCalendarEvents, listLumaEventGuests } from '@/lib/luma/client'
 import { LUMA_CALENDAR_ALLOWLIST } from '@/lib/passport/config'
-import { deriveCity, deriveTrack } from '@/lib/passport/eligibility'
+import { isInPersonEvent } from '@/lib/passport/eligibility'
+import { upsertCalendarEvent, upsertGuestWithTickets } from '@/lib/passport/luma-store'
 
 export type PassportSyncResult = {
   calendars: number
@@ -17,13 +15,13 @@ export type PassportSyncResult = {
 
 let lastSyncAt = 0
 const SYNC_COOLDOWN_MS = 10 * 60 * 1000
+/** Live sync only looks at events that start from this far back; older ones come from the backfill. */
+const RECENT_WINDOW_MS = 14 * 24 * 60 * 60 * 1000
 
-function asDate (value: string | null | undefined): Date | null {
-  if (!value) return null
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? null : date
-}
-
+/**
+ * Light sync run when someone opens the passport or asks for a sign-in link. It refreshes recent and
+ * upcoming in-person events of the allowlisted calendar. History is loaded by `backfillPastEvents`.
+ */
 export async function syncAllowlistedCalendars (options?: { force?: boolean }): Promise<PassportSyncResult> {
   const result: PassportSyncResult = {
     calendars: 0,
@@ -49,136 +47,41 @@ export async function syncAllowlistedCalendars (options?: { force?: boolean }): 
     return result
   }
 
-  for (const calendarId of LUMA_CALENDAR_ALLOWLIST) {
-    result.calendars += 1
-    const pages = await Promise.all([
-      listLumaCalendarEvents({ calendarId, period: 'past' }),
-      listLumaCalendarEvents({ calendarId, period: 'future' }),
-    ])
-    const seen = new Set<string>()
-    const events = [...pages[0], ...pages[1]].filter((event) => {
-      if (!event.id || seen.has(event.id)) return false
-      seen.add(event.id)
-      return event.platform !== 'external' && event.access === 'manage'
+  // The Luma key is scoped to one calendar. Only sync when it is an allowlisted one.
+  const keyCalendarId = await getLumaApiKeyCalendarId()
+  if (!keyCalendarId || !LUMA_CALENDAR_ALLOWLIST.includes(keyCalendarId)) {
+    result.skipped.push('luma-key-calendar-not-allowlisted')
+    return result
+  }
+
+  result.calendars += 1
+  const entries = await listLumaCalendarEvents({ after: new Date(now - RECENT_WINDOW_MS) })
+  const seen = new Set<string>()
+
+  for (const event of entries) {
+    if (!event.id || seen.has(event.id)) continue
+    seen.add(event.id)
+    if (event.platform === 'external' || (event.access && event.access !== 'manage')) continue
+    if ((event.calendar_id ?? keyCalendarId) !== keyCalendarId) continue
+
+    await upsertCalendarEvent(event, keyCalendarId)
+    result.events += 1
+
+    // Online events never earn a stamp, so their guest lists are not needed.
+    const inPerson = isInPersonEvent({
+      locationType: event.location_type,
+      meetingUrl: event.meeting_url,
+      title: event.name,
+      tags: event.tags,
+      geoAddressJson: event.geo_address_json,
     })
+    if (!inPerson || !event.id) continue
 
-    for (const event of events) {
-      if (!event.id || !event.name || !event.start_at || !event.url) continue
-      const eventLike = {
-        calendarId: event.calendar_id ?? calendarId,
-        locationType: event.location_type,
-        meetingUrl: event.meeting_url,
-        title: event.name,
-        tags: event.tags,
-        geoAddressJson: event.geo_address_json,
-      }
-      await db
-        .insert(lumaEvents)
-        .values({
-          id: event.id,
-          title: event.name,
-          startAt: new Date(event.start_at),
-          endAt: event.end_at ? new Date(event.end_at) : null,
-          url: event.url,
-          coverUrl: event.cover_url ?? null,
-          calendarId: eventLike.calendarId,
-          locationType: event.location_type ?? null,
-          city: deriveCity(eventLike),
-          track: deriveTrack(eventLike),
-          meetingUrl: event.meeting_url ?? null,
-          status: 'active',
-          rawPayload: event,
-          updatedAt: new Date(),
-        })
-        .onConflictDoUpdate({
-          target: lumaEvents.id,
-          set: {
-            title: sql`excluded.title`,
-            startAt: sql`excluded.start_at`,
-            endAt: sql`excluded.end_at`,
-            url: sql`excluded.url`,
-            coverUrl: sql`excluded.cover_url`,
-            calendarId: sql`coalesce(excluded.calendar_id, luma_events.calendar_id)`,
-            locationType: sql`coalesce(excluded.location_type, luma_events.location_type)`,
-            city: sql`coalesce(excluded.city, luma_events.city)`,
-            track: sql`coalesce(excluded.track, luma_events.track)`,
-            meetingUrl: sql`coalesce(excluded.meeting_url, luma_events.meeting_url)`,
-            status: sql`excluded.status`,
-            rawPayload: sql`excluded.raw_payload`,
-            updatedAt: sql`excluded.updated_at`,
-          },
-        })
-      result.events += 1
-
-      const guests = await listLumaEventGuests(event.id)
-      for (const guest of guests) {
-        if (!guest.id) continue
-        const email = (guest.user_email ?? guest.email ?? '').trim().toLowerCase() || null
-        await db
-          .insert(lumaGuests)
-          .values({
-            id: guest.id,
-            eventId: event.id,
-            userId: guest.user_id ?? null,
-            email,
-            name: guest.user_name ?? null,
-            firstName: guest.user_first_name ?? null,
-            lastName: guest.user_last_name ?? null,
-            approvalStatus: guest.approval_status ?? null,
-            registeredAt: asDate(guest.registered_at ?? null),
-            rawPayload: guest,
-            updatedAt: new Date(),
-          })
-          .onConflictDoUpdate({
-            target: lumaGuests.id,
-            set: {
-              eventId: event.id,
-              userId: guest.user_id ?? null,
-              email,
-              name: guest.user_name ?? null,
-              firstName: guest.user_first_name ?? null,
-              lastName: guest.user_last_name ?? null,
-              approvalStatus: guest.approval_status ?? null,
-              registeredAt: asDate(guest.registered_at ?? null),
-              rawPayload: guest,
-              updatedAt: new Date(),
-            },
-          })
-        result.guests += 1
-
-        for (const ticket of guest.event_tickets ?? []) {
-          if (!ticket.id) continue
-          await db
-            .insert(lumaTickets)
-            .values({
-              id: ticket.id,
-              eventId: event.id,
-              guestId: guest.id,
-              ticketTypeId: ticket.event_ticket_type_id ?? null,
-              name: ticket.name ?? null,
-              amount: ticket.amount ?? null,
-              currency: ticket.currency ?? null,
-              checkedInAt: asDate(ticket.checked_in_at ?? null),
-              rawPayload: ticket,
-              updatedAt: new Date(),
-            })
-            .onConflictDoUpdate({
-              target: lumaTickets.id,
-              set: {
-                eventId: event.id,
-                guestId: guest.id,
-                ticketTypeId: ticket.event_ticket_type_id ?? null,
-                name: ticket.name ?? null,
-                amount: ticket.amount ?? null,
-                currency: ticket.currency ?? null,
-                checkedInAt: asDate(ticket.checked_in_at ?? null),
-                rawPayload: ticket,
-                updatedAt: new Date(),
-              },
-            })
-          result.tickets += 1
-        }
-      }
+    for (const guest of await listLumaEventGuests(event.id)) {
+      if (!guest.id) continue
+      const { tickets } = await upsertGuestWithTickets(event.id, guest)
+      result.guests += 1
+      result.tickets += tickets
     }
   }
 

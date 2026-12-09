@@ -248,14 +248,20 @@ async function lumaGetJson<T> (path: string, params: URLSearchParams): Promise<T
   if (!headers) {
     throw new Error('LUMA_API_KEY is not set')
   }
-  const res = await fetch(`${LUMA_BASE}${path}?${params}`, {
-    headers,
-    cache: 'no-store',
-  })
-  if (!res.ok) {
-    throw new Error(`Luma ${path} failed (${res.status})`)
+  for (let attempt = 0; ; attempt += 1) {
+    const res = await fetch(`${LUMA_BASE}${path}?${params}`, {
+      headers,
+      cache: 'no-store',
+    })
+    if (res.status === 429 && attempt < 4) {
+      await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)))
+      continue
+    }
+    if (!res.ok) {
+      throw new Error(`Luma ${path} failed (${res.status})`)
+    }
+    return await res.json() as T
   }
-  return await res.json() as T
 }
 
 async function lumaPaginate<T> (
@@ -279,15 +285,30 @@ async function lumaPaginate<T> (
   throw new Error(`Luma ${path} exceeded the ${maxPages}-page safety limit`)
 }
 
-export async function listLumaCalendarEvents (input: {
-  calendarId: string
-  period?: 'future' | 'past'
+/**
+ * Lists events on the calendar the API key is scoped to. Luma API keys are calendar-scoped, so the
+ * endpoint takes no calendar id; use `getLumaApiKeyCalendarId` to confirm which calendar that is.
+ */
+export async function listLumaCalendarEvents (input?: {
+  before?: Date
+  after?: Date
 }): Promise<LumaCalendarEventEntry[]> {
   const params = new URLSearchParams()
-  params.set('calendar_id', input.calendarId)
-  if (input.period) params.set('period', input.period)
+  if (input?.before) params.set('before', input.before.toISOString())
+  if (input?.after) params.set('after', input.after.toISOString())
+  params.set('sort_column', 'start_at')
+  params.set('sort_direction', 'asc')
   params.set('pagination_limit', '50')
   return lumaPaginate<LumaCalendarEventEntry>('/v1/calendars/events/list', params)
+}
+
+/** The calendar id the configured LUMA_API_KEY is scoped to, or null for non-calendar keys. */
+export async function getLumaApiKeyCalendarId (): Promise<string | null> {
+  const data = await lumaGetJson<{ scope?: { type?: string; calendar?: { id?: string } } }>(
+    '/v1/api-keys/get-self',
+    new URLSearchParams(),
+  )
+  return data.scope?.type === 'calendar' ? data.scope.calendar?.id ?? null : null
 }
 
 export async function listLumaEventGuests (eventId: string): Promise<LumaGuestListEntry[]> {
