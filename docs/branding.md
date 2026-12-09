@@ -1,6 +1,8 @@
-# SpaceXAI Kenya branding
+# SpaceXSI Community Kenya branding
 
 `lib/brand.ts` defines the current community identity and active asset references. The original community wordmark uses the existing Inter typography, warm dark background, muted Kenya label, and orange punctuation. This is a community identity, not an official SpaceX/xAI logo.
+
+The community was renamed from "SpaceXAI Kenya" to "SpaceXSI Community Kenya". All site text, metadata, passport brand lines, the default meetup-card hashtag (now `#BuildKenya`), the download filename (`spacexsi-community-kenya-frame.png`), and the social preview source below (plus the `app/opengraph-image.jpg` and `app/twitter-image.jpg` exported from it) use the new name. The meetup frame card template image itself was left unchanged at Felix's request, so the artwork still shows "SpaceXAI Kenya" at the top and bottom. The historical generation prompt below is kept as a record of how that image was produced.
 
 - Navigation: `components/brand-wordmark.tsx`.
 - Icon: `app/icon.png`; editable source: `public/brand/community-icon.svg`.

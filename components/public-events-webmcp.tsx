@@ -32,7 +32,7 @@ export function PublicEventsWebMCP ({ events, scope, loadedAt }: { events: Commu
 
   useWebMCP({
     name: 'search_public_events',
-    description: `Find SpaceXAI Kenya community events by title and time period. ${scopeDescription}`,
+    description: `Find SpaceXSI Community Kenya events by title and time period. ${scopeDescription}`,
     inputSchema: searchSchema,
     execute: (input, { signal }) => {
       signal.throwIfAborted()

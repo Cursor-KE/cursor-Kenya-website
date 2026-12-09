@@ -4,10 +4,10 @@
  * Stamps come only from in-person check-ins on Felix's SpaceXSI Community
  * Luma calendar. An empty allowlist would mean no stamps.
  */
-export const PASSPORT_BRAND_LINE = 'Cursor × Grok Bot · SpaceXSI Community'
+export const PASSPORT_BRAND_LINE = 'Cursor × Grok Bot · SpaceXSI Community Kenya'
 export const PASSPORT_WORDMARK = 'Cursor × Grok Bot'
-export const PASSPORT_COMMUNITY_PILL = 'SpaceXSI Community'
-export const PASSPORT_FOOTER_LINE = 'Community-run · SpaceXSI Community'
+export const PASSPORT_COMMUNITY_PILL = 'SpaceXSI Community Kenya'
+export const PASSPORT_FOOTER_LINE = 'Community-run · SpaceXSI Community Kenya'
 
 /** Placeholder reward kept here so it can be changed without a schema change. */
 export const PASSPORT_REWARD = {
