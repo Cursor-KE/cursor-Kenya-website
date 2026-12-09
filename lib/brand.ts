@@ -1,7 +1,7 @@
 /** Current community identity. Historical content and integration IDs remain unchanged. */
 export const BRAND = {
   name: 'SpaceXSI Community Kenya',
-  wordmark: 'SpaceXSI',
+  wordmark: 'SpaceXSI Community',
   location: 'Kenya',
   monogram: 'SK',
   description: 'A volunteer-led Kenyan developer community for AI-assisted development — meetups, workshops, and shared learning.',
