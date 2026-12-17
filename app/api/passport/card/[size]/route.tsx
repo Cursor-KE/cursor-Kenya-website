@@ -87,7 +87,7 @@ export async function GET (
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, border: '1px solid #2a2722', borderRadius: 999, padding: '8px 18px', color: '#e8e6e3', background: '#26241e', fontSize: isStory ? 24 : 18 }}>
             <div style={{ width: 8, height: 8, borderRadius: 999, background: '#f54e00' }} />
-            {PASSPORT_COMMUNITY_PILL}
+            <span>{PASSPORT_COMMUNITY_PILL}</span>
           </div>
         </div>
 
@@ -95,6 +95,7 @@ export async function GET (
           <div
             style={{
               width: isStory ? 320 : 220,
+              flexShrink: 0,
               height: isStory ? 320 : 220,
               borderRadius: 999,
               border: `3px solid ${color}`,
@@ -108,13 +109,11 @@ export async function GET (
             <div style={{ fontSize: 16, letterSpacing: 4 }}>STAMP</div>
             <div style={{ fontSize: isStory ? 96 : 72, fontWeight: 700, lineHeight: 1 }}>{number}</div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: isStory ? 'center' : 'flex-start', textAlign: isStory ? 'center' : 'left', maxWidth: isStory ? 800 : 980 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: isStory ? 'center' : 'flex-start', textAlign: isStory ? 'center' : 'left', width: isStory ? 800 : width - 2 * pad - 220 - 40 }}>
             <div style={{ color: '#a9a6a1', fontSize: isStory ? 28 : 22, marginBottom: 12 }}>Passport stamp</div>
             <div style={{ color, fontSize: isStory ? 36 : 28, marginBottom: 10 }}>{`Stamp ${index + 1}/${PASSPORT_CAPACITY}`}</div>
-            <div style={{ fontSize: titleSize, fontWeight: 700, lineHeight: 1.05, letterSpacing: -1.5 }}>
-              {headline}
-              {city ? <span style={{ color }}>{` · ${city}`}</span> : null}
-            </div>
+            <div style={{ fontSize: titleSize, fontWeight: 700, lineHeight: 1.05, letterSpacing: -1.5, wordBreak: 'break-word' }}>{headline}</div>
+            {city ? <div style={{ color, fontSize: isStory ? 38 : 30, marginTop: 8 }}>{city}</div> : null}
             <div style={{ marginTop: 18, color: '#e8e6e3', fontSize: isStory ? 28 : 22 }}>{subtitle}</div>
             <div style={{ marginTop: 16, color: '#f54e00', fontSize: isStory ? 28 : 22 }}>{`@${profile.handle}`}</div>
           </div>
