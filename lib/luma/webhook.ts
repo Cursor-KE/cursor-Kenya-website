@@ -1,12 +1,12 @@
 import 'server-only'
 
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { db } from '@/db'
 import { lumaEvents, lumaGuests, lumaTickets, lumaWebhookDeliveries } from '@/db/schema'
-import { deriveCity, deriveTrack } from '@/lib/passport/eligibility'
+import { deriveCity, deriveTrack, normalizeEmail } from '@/lib/passport/eligibility'
 
 const lumaWebhookEventTypeSchema = z.enum([
   'calendar.event.added',
@@ -35,6 +35,11 @@ function isRecord (value: unknown): value is Record<string, unknown> {
 
 function asString (value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value : null
+}
+
+function asEmail (value: unknown): string | null {
+  const email = asString(value)
+  return email ? normalizeEmail(email) : null
 }
 
 function asDate (value: unknown): Date | null {
@@ -230,7 +235,7 @@ function mapGuestData (data: unknown) {
     id,
     eventId,
     userId: asString(data.user_id),
-    email: asString(data.user_email) ?? asString(data.email),
+    email: asEmail(data.user_email) ?? asEmail(data.email),
     name: asString(data.user_name) ?? asString(data.name),
     firstName: asString(data.user_first_name),
     lastName: asString(data.user_last_name),
@@ -255,7 +260,7 @@ async function upsertLumaGuest (data: unknown) {
       set: {
         eventId: guest.eventId,
         userId: guest.userId,
-        email: guest.email,
+        email: guest.email ?? sql`luma_guests.email`,
         name: guest.name,
         firstName: guest.firstName,
         lastName: guest.lastName,
@@ -399,7 +404,32 @@ export async function processLumaWebhookBody (rawBody: string) {
     .returning({ id: lumaWebhookDeliveries.id })
 
   if (inserted.length === 0) {
-    return { duplicate: true, eventType: payload.type, objectId }
+    const [existing] = await db
+      .select({ status: lumaWebhookDeliveries.status })
+      .from(lumaWebhookDeliveries)
+      .where(eq(lumaWebhookDeliveries.id, deliveryId))
+      .limit(1)
+
+    if (existing?.status !== 'failed') {
+      return { duplicate: true, eventType: payload.type, objectId }
+    }
+
+    const retried = await db
+      .update(lumaWebhookDeliveries)
+      .set({
+        status: 'processing',
+        error: null,
+        processedAt: null,
+      })
+      .where(and(
+        eq(lumaWebhookDeliveries.id, deliveryId),
+        eq(lumaWebhookDeliveries.status, 'failed'),
+      ))
+      .returning({ id: lumaWebhookDeliveries.id })
+
+    if (retried.length === 0) {
+      return { duplicate: true, eventType: payload.type, objectId }
+    }
   }
 
   try {
