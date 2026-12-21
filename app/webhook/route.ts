@@ -1,15 +1,20 @@
 import { NextResponse } from 'next/server'
 import { ZodError } from 'zod'
+import { processLumaWebhookBody } from '@/lib/luma/webhook'
 import {
-  processLumaWebhookBody,
+  hasLumaWebhookVerificationConfigured,
   verifyLumaWebhookSignature,
   verifyLumaWebhookToken,
-} from '@/lib/luma/webhook'
+} from '@/lib/luma/webhook-auth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function POST (request: Request) {
+  if (!hasLumaWebhookVerificationConfigured()) {
+    return NextResponse.json({ error: 'Webhook verification is not configured' }, { status: 401 })
+  }
+
   if (!verifyLumaWebhookToken(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
