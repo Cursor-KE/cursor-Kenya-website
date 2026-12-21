@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { verifyLumaWebhookToken } from '@/lib/luma/webhook'
+import { verifyLumaWebhookToken } from '@/lib/luma/webhook-auth'
 import { syncAllowlistedCalendars } from '@/lib/passport/sync'
 
 export const runtime = 'nodejs'
