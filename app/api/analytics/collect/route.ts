@@ -8,6 +8,7 @@ import {
   deviceTypeFromUserAgent,
   isBotUserAgent,
   parseCollectPayload,
+  readCollectBody,
   referrerHost,
   visitorHash,
 } from '@/lib/analytics/core'
@@ -42,7 +43,9 @@ export async function POST (request: Request) {
       }
     }
 
-    const body = await request.text()
+    const body = await readCollectBody(request)
+    if (body == null) return noContent()
+
     const payload = parseCollectPayload(body)
     if (!payload) return noContent()
 

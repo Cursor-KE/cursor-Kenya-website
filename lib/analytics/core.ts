@@ -7,6 +7,7 @@ export type DeviceType = 'mobile' | 'tablet' | 'desktop'
 
 /** Hard caps so a hostile client cannot bloat the table. */
 export const MAX_BODY_CHARS = 2_000
+export const MAX_BODY_BYTES = 8_192
 export const MAX_PATH = 200
 export const MAX_LABEL = 80
 export const MAX_TARGET = 200
@@ -111,6 +112,48 @@ export function parseCollectPayload (body: string): CollectPayload | null {
     referrer: data.type === 'pageview' ? data.ref : undefined,
     sessionId: data.sid,
   }
+}
+
+/** Reads a beacon body without buffering an unbounded request in memory. */
+export async function readCollectBody (request: Request): Promise<string | null> {
+  const contentLength = request.headers.get('content-length')
+  if (contentLength) {
+    const parsed = Number(contentLength)
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > MAX_BODY_BYTES) return null
+  }
+
+  if (!request.body) return ''
+
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let received = 0
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (!value) continue
+
+      received += value.byteLength
+      if (received > MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => {})
+        return null
+      }
+      chunks.push(value)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+
+  const bytes = new Uint8Array(received)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+
+  const body = new TextDecoder().decode(bytes)
+  return body.length > MAX_BODY_CHARS ? null : body
 }
 
 const BOT_PATTERN =
