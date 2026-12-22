@@ -6,10 +6,12 @@ import {
   deviceTypeFromUserAgent,
   fillSeries,
   isBotUserAgent,
+  MAX_BODY_BYTES,
   normalizePath,
   normalizeTarget,
   parseCollectPayload,
   parseRange,
+  readCollectBody,
   rangeStart,
   referrerHost,
   visitorHash,
@@ -61,6 +63,25 @@ test('parseCollectPayload validates and caps input', () => {
   assert.equal(parseCollectPayload(JSON.stringify({ type: 'pageview', path: '/', sid: 'bad sid!' })), null)
   assert.equal(parseCollectPayload(JSON.stringify({ type: 'click', path: '/', sid: SID })), null)
   assert.equal(parseCollectPayload('x'.repeat(5000)), null)
+})
+
+test('readCollectBody accepts small bodies and drops oversized bodies', async () => {
+  const body = JSON.stringify({ type: 'pageview', path: '/', sid: SID })
+  const ok = new Request('http://localhost/api/analytics/collect', { method: 'POST', body })
+  assert.equal(await readCollectBody(ok), body)
+
+  const tooLarge = new Request('http://localhost/api/analytics/collect', {
+    method: 'POST',
+    body: 'x'.repeat(MAX_BODY_BYTES + 1),
+  })
+  assert.equal(await readCollectBody(tooLarge), null)
+
+  const badLength = new Request('http://localhost/api/analytics/collect', {
+    method: 'POST',
+    headers: { 'content-length': String(MAX_BODY_BYTES + 1) },
+    body,
+  })
+  assert.equal(await readCollectBody(badLength), null)
 })
 
 test('bots, devices, country and referrer parsing', () => {
