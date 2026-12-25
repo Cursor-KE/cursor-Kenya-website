@@ -6,11 +6,22 @@ import { lumaEvents, lumaGuests, lumaTickets } from '@/db/schema'
 import type { LumaCalendarEventEntry, LumaGuestListEntry } from '@/lib/luma/client'
 import { sanitizeGuestPayload } from '@/lib/passport/backfill-plan'
 import { deriveCity, deriveTrack } from '@/lib/passport/eligibility'
+import type { LumaEventStatus } from '@/lib/passport/sync-policy'
 
 function asDate (value: string | null | undefined): Date | null {
   if (!value) return null
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? null : date
+}
+
+function passportSyncEventStatusSql () {
+  // Calendar list payloads can lag behind webhooks, so sync must not resurrect canceled events.
+  return sql<LumaEventStatus>`case when ${lumaEvents.status} = 'canceled' then ${lumaEvents.status} else excluded.status end`
+}
+
+function passportSyncTicketCheckInSql () {
+  // Guest-list payloads are sparse; a missing check-in is not evidence that a stamp was lost.
+  return sql<Date | null>`coalesce(excluded.checked_in_at, ${lumaTickets.checkedInAt})`
 }
 
 /** Upserts one calendar event by id. Safe to repeat. */
@@ -55,7 +66,7 @@ export async function upsertCalendarEvent (event: LumaCalendarEventEntry, calend
         city: sql`coalesce(excluded.city, luma_events.city)`,
         track: sql`coalesce(excluded.track, luma_events.track)`,
         meetingUrl: sql`coalesce(excluded.meeting_url, luma_events.meeting_url)`,
-        status: sql`excluded.status`,
+        status: passportSyncEventStatusSql(),
         rawPayload: sql`excluded.raw_payload`,
         updatedAt: sql`excluded.updated_at`,
       },
@@ -103,7 +114,13 @@ export async function upsertGuestWithTickets (
     await db
       .insert(lumaTickets)
       .values({ id: ticket.id, ...ticketValues })
-      .onConflictDoUpdate({ target: lumaTickets.id, set: ticketValues })
+      .onConflictDoUpdate({
+        target: lumaTickets.id,
+        set: {
+          ...ticketValues,
+          checkedInAt: passportSyncTicketCheckInSql(),
+        },
+      })
     tickets += 1
   }
   return { tickets }

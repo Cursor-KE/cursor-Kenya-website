@@ -16,6 +16,10 @@ import {
   selectCheckedInGuests,
 } from '../lib/passport/backfill-plan.ts'
 import { MAGIC_LINK_TTL_MS } from '../lib/passport/config.ts'
+import {
+  mergePassportSyncCheckIn,
+  mergePassportSyncEventStatus,
+} from '../lib/passport/sync-policy.ts'
 import { hashOpaqueToken, isMagicLinkValid, magicLinkExpiry } from '../lib/passport/tokens.ts'
 
 test('online Luma location types do not earn a stamp', () => {
@@ -165,6 +169,18 @@ test('only guests with a recorded ticket check-in get a stamp, once per guest', 
   ]
   assert.deepEqual(selectCheckedInGuests(guests).map((guest) => guest.id), ['g1', 'g6'])
   assert.equal(hasRecordedCheckIn(guests[2]), false)
+})
+
+test('passport sync preserves durable stamp eligibility fields from sparse Luma payloads', () => {
+  const checkedInAt = new Date('2026-11-19T11:00:00Z')
+
+  assert.equal(mergePassportSyncCheckIn(checkedInAt, null), checkedInAt)
+  assert.equal(
+    mergePassportSyncCheckIn(checkedInAt, new Date('2026-11-19T12:00:00Z'))?.toISOString(),
+    '2026-11-19T12:00:00.000Z'
+  )
+  assert.equal(mergePassportSyncEventStatus('canceled', 'active'), 'canceled')
+  assert.equal(mergePassportSyncEventStatus('active', 'active'), 'active')
 })
 
 test('stored guest payload drops contact and form answers', () => {
