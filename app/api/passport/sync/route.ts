@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { verifyLumaWebhookToken } from '@/lib/luma/webhook'
+import { hasLumaWebhookRouteToken, verifyLumaWebhookToken } from '@/lib/luma/webhook-auth'
 import { syncAllowlistedCalendars } from '@/lib/passport/sync'
 
 export const runtime = 'nodejs'
@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 export async function POST (request: Request) {
-  if (!process.env.LUMA_WEBHOOK_ROUTE_TOKEN || !verifyLumaWebhookToken(request)) {
+  if (!hasLumaWebhookRouteToken() || !verifyLumaWebhookToken(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
